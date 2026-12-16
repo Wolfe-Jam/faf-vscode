@@ -6,7 +6,7 @@
 
 ## What This Is
 
-Score your repo's AI context in the sidebar — tier, empty slots, and drift against AGENTS.md, CLAUDE.md and .cursorrules.
+Show where your project.faf stands — score, tier, drift — and render its context card, without leaving the editor.
 
 ## Stack
 
@@ -26,5 +26,5 @@ Score your repo's AI context in the sidebar — tier, empty slots, and drift aga
 
 ---
 
-*STATUS: BI-SYNC ACTIVE — 2026-09-08T14:15:22.018Z*
+*STATUS: SYNC ACTIVE — 2026-12-16T04:55:39.315Z*
 <!-- faf:end -->

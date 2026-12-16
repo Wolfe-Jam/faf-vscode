@@ -3,7 +3,7 @@ agent:
   name: faf-vscode
   displayName: faf-vscode
   id: urn:air:faf.one:agent:faf-vscode
-  version: 0.3.0
+  version: 0.3.1
   description: VS Code extension that shows where your project.faf stands (score, tier, drift) and renders its context card, without leaving the editor.
   homepage: https://faf.one
 capabilities:

@@ -2,7 +2,7 @@
   "name": "faf-context",
   "displayName": "FAF — Project Context",
   "description": "Score your repo's AI context in the sidebar — tier, empty slots, and drift against AGENTS.md, CLAUDE.md and .cursorrules.",
-  "version": "0.3.0",
+  "version": "0.3.1",
   "publisher": "faf",
   "license": "MIT",
   "icon": "resources/icon.png",

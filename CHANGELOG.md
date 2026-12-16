@@ -5,6 +5,15 @@ All notable changes to the **FAF — Project Context** extension are documented 
 The format follows [Keep a Changelog](https://keepachangelog.com/en/1.1.0/),
 and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0.html).
 
+## [0.3.1] - 2026-12-16
+
+**The FAF mark in the Activity Bar, and Drift rows that read right after a Sync.**
+
+### Fixed
+- **The Activity Bar icon is the FAF mark:** a face with lightning-bolt eyes. VS Code draws that column in one colour, so the old placeholder read as a plain smiley (#11).
+- At Trophy, the sidebar header names the tier once (#12).
+- A file newer than `project.faf`, which is what Sync leaves behind, shows a neutral arrow instead of a pencil. Its tooltip names the command that writes it: Sync for CLAUDE.md, `faf export` for the others (#13).
+
 ## [0.3.0] - 2026-12-16
 
 **faf-cli 8.17.0 inside: Sync writes CLAUDE.md from project.faf, one way, and the Drift group says which files need it.**

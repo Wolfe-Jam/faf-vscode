@@ -51,7 +51,8 @@ describe('HudTreeProvider — trophy vm', () => {
   test('header row text + description', () => {
     const item = provider.getTreeItem(roots[0]!);
     expect(item.label).toBe('✪ 100%  TROPHY');
-    expect(item.description).toBe('Trophy');
+    // the label names the tier; at Trophy there is no next tier to describe (#12)
+    expect(item.description).toBe('');
   });
 
   test('the 4 groups are Project / Human Context / Stack / Enterprise with the right counts', () => {
@@ -119,7 +120,9 @@ describe('HudTreeProvider — drift group', () => {
     expect(rows[1]!.description).toMatch(/^out of date · /);
     expect(rows[2]!.description).toBe('in sync');
     expect(rows[3]!.description).toBe('missing');
-    expect((rows[0]!.iconPath as mockApi.ThemeIcon).id).toBe('edit');
+    // newer is what Sync leaves behind: no pencil, and no "you edited this" (#13)
+    expect((rows[0]!.iconPath as mockApi.ThemeIcon).id).toBe('arrow-up');
+    expect(rows[0]!.tooltip).toContain('by Sync or by hand');
     expect((rows[1]!.iconPath as mockApi.ThemeIcon).id).toBe('warning');
     expect(rows[1]!.tooltip).toContain('faf export');
   });
@@ -132,6 +135,21 @@ describe('HudTreeProvider — no faf', () => {
     const roots = provider.getChildren();
     expect(roots).toHaveLength(1);
     expect(provider.getTreeItem(roots[0]!).label).toContain('No project.faf');
+  });
+});
+
+describe('HudTreeProvider — a newer file Sync does not write', () => {
+  test('names faf export, not Sync (#13)', () => {
+    const report: DriftReport = {
+      ...SYNTHETIC_DRIFT,
+      targets: [{ file: 'AGENTS.md', exists: true, mtime_ms: 1_500_000, status: 'newer', delta_ms: 500_000 }],
+    };
+    const p = new HudTreeProvider();
+    p.refresh(vmFor('trophy.faf', report));
+    const driftRoot = p.getChildren().at(-1)!;
+    const row = p.getTreeItem(p.getChildren(driftRoot)[0]!);
+    expect(row.tooltip).toContain('by `faf export` or by hand');
+    expect(row.tooltip).not.toContain('Sync');
   });
 });
 

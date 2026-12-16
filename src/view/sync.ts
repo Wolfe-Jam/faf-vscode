@@ -1,5 +1,6 @@
 import * as vscode from 'vscode';
 import { SYNC_COMMAND } from '../commands';
+import { FAF_ARGS, fafReason } from '../faf/args';
 import { ensureTrusted, resolveFafCli, runBundledFaf } from '../faf/run';
 
 export { SYNC_COMMAND };
@@ -7,9 +8,9 @@ export { SYNC_COMMAND };
 const TERMINAL_NAME = 'FAF Sync';
 
 /**
- * Run `faf sync --direction auto` with the bundled CLI on VS Code's own Node.
- * `.faf ↔ CLAUDE.md` bi-sync, mtime auto-direction. The file watcher picks up
- * the writes; the command handler also triggers a refresh.
+ * Run `faf sync` with the bundled CLI on VS Code's own Node. One-way: it writes
+ * CLAUDE.md from project.faf and never reads it back. The file watcher picks up
+ * the write; the command handler also triggers a refresh.
  *
  * Falls back to an `npx` terminal only when the bundled CLI genuinely cannot be
  * resolved — with an honest message that it now needs Node on PATH.
@@ -35,14 +36,17 @@ export async function runSync(
     return;
   }
 
-  const { code } = await runBundledFaf(
+  const { code, output } = await runBundledFaf(
     extensionPath,
-    ['sync', '--direction', 'auto'],
-    { cwd: root, title: 'Syncing context files…' },
+    [...FAF_ARGS.sync],
+    { cwd: root, title: 'Writing CLAUDE.md from project.faf…' },
   );
   if (code !== 0) {
+    const reason = fafReason(output);
     void vscode.window.showWarningMessage(
-      'FAF sync did not complete — see the FAF — Project Context output.',
+      reason
+        ? `FAF sync did not complete: ${reason}`
+        : 'FAF sync did not complete — see the FAF — Project Context output.',
     );
   }
 }
@@ -56,5 +60,5 @@ function fallbackToTerminal(root: string): void {
   const terminal =
     existing ?? vscode.window.createTerminal({ name: TERMINAL_NAME, cwd: root });
   terminal.show();
-  terminal.sendText('npx --yes faf-cli sync --direction auto');
+  terminal.sendText(`npx --yes faf-cli ${FAF_ARGS.sync.join(' ')}`);
 }

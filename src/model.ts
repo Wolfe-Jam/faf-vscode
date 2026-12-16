@@ -44,6 +44,8 @@ export interface FafCounts {
 /** The full view model — everything a view needs, nothing it does not. */
 export interface FafViewModel {
   score: number;
+  /** "87%", or "unknown (—)" for an about-repo file with no score. */
+  scoreLabel: string;
   tierName: string;
   tierGlyph: string;
   /** Brand hex for the top four tiers; `null` means "use the theme default". */
@@ -176,21 +178,25 @@ export function formatAge(ms: number): string {
   return span ? `${span} ago` : 'just now';
 }
 
-/** The one-line status a drift row shows next to the file name. */
+/** The file `faf sync` writes; the other context files come from `faf export`. */
+export const SYNC_TARGET = 'CLAUDE.md';
+
+/**
+ * The one-line status a drift row shows next to the file name. Sync is one-way
+ * (project.faf → the context file), so OLDER is the state that needs action:
+ * project.faf changed after the file was written. NEWER means the file changed
+ * after project.faf (just written by sync, or edited by hand), and syncing again
+ * can't change that, so it carries no call to action. Spans drop under a minute.
+ */
 export function driftLabel(target: DriftTarget): string {
+  const span = target.delta_ms == null ? null : coarseSpan(target.delta_ms);
   switch (target.status) {
-    case 'newer': {
-      // The target is NEWER than project.faf, so the .faf needs a sync. "ago"
-      // would be backwards; render the magnitude as "… newer", and drop it
-      // under a minute so it never reads "just now newer".
-      if (target.delta_ms == null) {
-        return 'needs sync';
-      }
-      const span = coarseSpan(target.delta_ms);
-      return span ? `needs sync · ${span} newer` : 'needs sync';
+    case 'older': {
+      const what = target.file === SYNC_TARGET ? 'needs sync' : 'out of date';
+      return span ? `${what} · ${span} older` : what;
     }
-    case 'older':
-      return target.delta_ms != null ? `older · ${formatAge(target.delta_ms)}` : 'older';
+    case 'newer':
+      return span ? `newer · ${span}` : 'newer';
     case 'in-sync':
       return 'in sync';
     case 'missing':
@@ -221,13 +227,17 @@ export function buildViewModel(
     (grouped[slot.category] ??= []).push(slot);
   }
 
-  const next = getNextTier(score.score);
+  // An about-repo file with no source_score scores -1 / unknown: show it as
+  // unknown, never "-1%", and offer no next tier.
+  const unknown = Boolean((score as { unknown?: boolean }).unknown) || score.score < 0;
+  const next = unknown ? null : getNextTier(score.score);
   const nextTier = next
     ? { name: next.name, gap: Math.max(0, next.threshold - score.score) }
     : null;
 
   return {
     score: score.score,
+    scoreLabel: unknown ? 'unknown (—)' : `${score.score}%`,
     tierName: score.tier.name,
     tierGlyph: tierGlyph(score.tier.name),
     tierHex: tierHex(score.tier.name),
@@ -257,7 +267,7 @@ export interface StatusBarText {
 
 /** `text` is the status-bar label; `tooltip` is the hover block. */
 export function formatStatusBar(vm: FafViewModel): StatusBarText {
-  const text = `${vm.tierGlyph} FAF ${vm.score}%`;
+  const text = `${vm.tierGlyph} FAF ${vm.scoreLabel}`;
   const lines = [`FAF · ${vm.tierName}`];
   if (vm.nextTier) {
     lines.push(`${vm.nextTier.gap} to ${vm.nextTier.name}`);

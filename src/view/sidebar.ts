@@ -2,6 +2,7 @@ import * as vscode from 'vscode';
 import type { DriftTarget } from 'faf-cli';
 import {
   driftLabel,
+  SYNC_TARGET,
   isViewModel,
   type FafOutcome,
   type FafViewModel,
@@ -37,8 +38,8 @@ const STATE_GLYPH: Record<SlotView['state'], string> = {
 };
 
 const DRIFT_ICON: Record<DriftTarget['status'], vscode.ThemeIcon> = {
-  newer: new vscode.ThemeIcon('warning'),
-  older: new vscode.ThemeIcon('history'),
+  older: new vscode.ThemeIcon('warning'),
+  newer: new vscode.ThemeIcon('edit'),
   'in-sync': new vscode.ThemeIcon('check'),
   missing: new vscode.ThemeIcon('circle-slash'),
 };
@@ -121,7 +122,7 @@ export class HudTreeProvider implements vscode.TreeDataProvider<HudNode> {
 
   private headerItem(vm: FafViewModel): vscode.TreeItem {
     const item = new vscode.TreeItem(
-      `${vm.tierGlyph} ${vm.score}%  ${vm.tierName}`,
+      `${vm.tierGlyph} ${vm.scoreLabel}  ${vm.tierName}`,
       vscode.TreeItemCollapsibleState.None,
     );
     item.description = vm.nextTier
@@ -175,13 +176,15 @@ export class HudTreeProvider implements vscode.TreeDataProvider<HudNode> {
       'Drift',
       vscode.TreeItemCollapsibleState.Expanded,
     );
+    // Only OLDER files need action: project.faf changed after them.
+    const outOfDate = report.targets.filter((t) => t.status === 'older').length;
     item.description =
-      report.drifted > 0
-        ? `${report.drifted} to sync`
+      outOfDate > 0
+        ? `${outOfDate} out of date`
         : report.missing > 0
           ? `${report.missing} missing`
-          : 'in sync';
-    item.tooltip = 'AI-context files vs project.faf (mtime)';
+          : 'up to date';
+    item.tooltip = 'AI-context files vs project.faf (mtime). Sync writes CLAUDE.md from project.faf; `faf export` writes the others.';
     item.contextValue = DRIFT_CONTEXT_VALUE;
     return item;
   }
@@ -194,8 +197,13 @@ export class HudTreeProvider implements vscode.TreeDataProvider<HudNode> {
     item.iconPath = DRIFT_ICON[target.status];
     item.description = driftLabel(target);
     item.contextValue = `faf.drift.${target.status}`;
-    if (target.status === 'newer') {
-      item.tooltip = `${target.file} is newer than project.faf — run FAF: Sync Context Files`;
+    if (target.status === 'older') {
+      item.tooltip =
+        target.file === SYNC_TARGET
+          ? `project.faf changed after ${target.file} — run FAF: Sync Context Files`
+          : `project.faf changed after ${target.file} — regenerate it with \`faf export\``;
+    } else if (target.status === 'newer') {
+      item.tooltip = `${target.file} changed after project.faf. Sync only writes from project.faf: put any new facts in project.faf.`;
     }
     return item;
   }

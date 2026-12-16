@@ -13,6 +13,7 @@ import { runSync, SYNC_COMMAND } from './view/sync';
 import { revealSlot, REVEAL_SLOT_COMMAND } from './view/reveal';
 import { FafCodeLensProvider } from './view/codelens';
 import { runBundledFaf, ensureTrusted } from './faf/run';
+import { FAF_ARGS, fafReason } from './faf/args';
 import {
   HAS_FAF_CONTEXT,
   INIT_COMMAND,
@@ -110,15 +111,20 @@ export function activate(context: vscode.ExtensionContext): FafExtensionApi {
       if (!ensureTrusted()) {
         return;
       }
-      const { code } = await runBundledFaf(
+      const { code, output } = await runBundledFaf(
         context.extensionPath,
-        ['init', '--yolo'],
+        [...FAF_ARGS.init],
         { cwd: r, title: 'Authoring project.faf…' },
       );
       refresh();
       if (code !== 0) {
+        // faf says why on its first line (e.g. a subfolder of a repo with no
+        // manifest of its own: project.faf belongs in the repo's root folder).
+        const reason = fafReason(output);
         void vscode.window.showWarningMessage(
-          'FAF init did not complete — see the FAF — Project Context output.',
+          reason
+            ? `FAF init did not complete: ${reason}`
+            : 'FAF init did not complete — see the FAF — Project Context output.',
         );
       }
     }),
@@ -134,7 +140,7 @@ export function activate(context: vscode.ExtensionContext): FafExtensionApi {
         return;
       }
       channel.show(true);
-      await runBundledFaf(context.extensionPath, ['dna'], {
+      await runBundledFaf(context.extensionPath, [...FAF_ARGS.dna], {
         cwd: r,
         title: 'Reading the DNA journey…',
       });
@@ -215,9 +221,9 @@ function report(channel: vscode.OutputChannel, outcome: FafOutcome): void {
     ? ` · ${outcome.nextTier.gap} to ${outcome.nextTier.name}`
     : '';
   const drift = outcome.drift
-    ? ` · drift ${outcome.drift.drifted} / missing ${outcome.drift.missing}`
+    ? ` · out of date ${outcome.drift.targets.filter((t) => t.status === 'older').length} / missing ${outcome.drift.missing}`
     : '';
   channel.appendLine(
-    `FAF: ${outcome.sourcePath} — ${outcome.score}% ${outcome.tierName}${next}${drift}`,
+    `FAF: ${outcome.sourcePath} — ${outcome.scoreLabel} ${outcome.tierName}${next}${drift}`,
   );
 }

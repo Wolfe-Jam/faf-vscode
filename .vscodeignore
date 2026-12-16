@@ -22,15 +22,13 @@ out-integration/**
 #  - faf-cli/dist/*.js + package.json: cli.js is spawned by Init / Sync / DNA
 #    (src/faf/run.ts); index.js is the require.resolve anchor. `dist/*.js`
 #    (not `dist/**`) drops faf-cli's 2.7 MB of .js.map and its dist/**/*.d.ts.
-#  - open + its FULL 12-package subtree: faf-cli's built cli.js has a static
-#    top-level `import … from "open"`, so cli.js is DOA (Init/Sync/DNA all fail
-#    from an installed .vsix) unless every transitive dep of open@11 resolves.
+#  - open + its FULL 12-package subtree: faf-cli's cli.js imports "open" (a
+#    dynamic import since 8.17; static before), so Init/Sync/DNA can fail from
+#    an installed .vsix unless every transitive dep of open@11 resolves.
 #    npm hoists them all top-level. Re-derive this list with:
 #      node -e 'const s=new Set(),f=require("fs"),p=require("path");(function d(n){if(s.has(n))return;s.add(n);let j;try{j=JSON.parse(f.readFileSync(p.join("node_modules",n,"package.json")))}catch{return}for(const k of Object.keys(j.dependencies||{}))d(k)})("open");console.log([...s].sort())'
 #    if a future faf-cli bumps `open`. The CI vsix-extract check (release.yml)
 #    catches a regression here.
-#  - faf-cli's optional @anthropic-ai/sdk is installed but never required at
-#    runtime (stack-detection reads the string only) — stays ignored.
 node_modules/**
 !node_modules/faf-scoring-kernel/**
 !node_modules/faf-cli/dist/*.js

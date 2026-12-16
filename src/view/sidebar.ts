@@ -39,7 +39,8 @@ const STATE_GLYPH: Record<SlotView['state'], string> = {
 
 const DRIFT_ICON: Record<DriftTarget['status'], vscode.ThemeIcon> = {
   older: new vscode.ThemeIcon('warning'),
-  newer: new vscode.ThemeIcon('edit'),
+  // Newer is what Sync leaves behind, so no pencil: nothing needs doing.
+  newer: new vscode.ThemeIcon('pass'),
   'in-sync': new vscode.ThemeIcon('check'),
   missing: new vscode.ThemeIcon('circle-slash'),
 };
@@ -125,12 +126,9 @@ export class HudTreeProvider implements vscode.TreeDataProvider<HudNode> {
       `${vm.tierGlyph} ${vm.scoreLabel}  ${vm.tierName}`,
       vscode.TreeItemCollapsibleState.None,
     );
-    // No next tier means Trophy, unless the score is unknown: then say nothing.
-    item.description = vm.nextTier
-      ? `${vm.nextTier.gap} to ${vm.nextTier.name}`
-      : vm.unknown
-        ? ''
-        : 'Trophy';
+    // The gap to the next tier. At Trophy (or an unknown score) there is none,
+    // and the label already names the tier.
+    item.description = vm.nextTier ? `${vm.nextTier.gap} to ${vm.nextTier.name}` : '';
     item.tooltip = `${vm.counts.populated}/${vm.counts.active} slots populated · ${vm.counts.total} total`;
     item.contextValue = 'faf.header';
     return item;
@@ -206,7 +204,7 @@ export class HudTreeProvider implements vscode.TreeDataProvider<HudNode> {
           ? `project.faf changed after ${target.file} — run FAF: Sync Context Files`
           : `project.faf changed after ${target.file} — regenerate it with \`faf export\``;
     } else if (target.status === 'newer') {
-      item.tooltip = `${target.file} changed after project.faf. Sync only writes from project.faf: put any new facts in project.faf.`;
+      item.tooltip = `${target.file} was written after project.faf (by Sync or by hand). Sync only writes from project.faf: put new facts there.`;
     }
     return item;
   }

@@ -51,7 +51,8 @@ describe('HudTreeProvider — trophy vm', () => {
   test('header row text + description', () => {
     const item = provider.getTreeItem(roots[0]!);
     expect(item.label).toBe('✪ 100%  TROPHY');
-    expect(item.description).toBe('Trophy');
+    // the label names the tier; at Trophy there is no next tier to describe (#12)
+    expect(item.description).toBe('');
   });
 
   test('the 4 groups are Project / Human Context / Stack / Enterprise with the right counts', () => {
@@ -119,7 +120,9 @@ describe('HudTreeProvider — drift group', () => {
     expect(rows[1]!.description).toMatch(/^out of date · /);
     expect(rows[2]!.description).toBe('in sync');
     expect(rows[3]!.description).toBe('missing');
-    expect((rows[0]!.iconPath as mockApi.ThemeIcon).id).toBe('edit');
+    // newer is what Sync leaves behind: no pencil, and no "you edited this" (#13)
+    expect((rows[0]!.iconPath as mockApi.ThemeIcon).id).toBe('pass');
+    expect(rows[0]!.tooltip).toContain('by Sync or by hand');
     expect((rows[1]!.iconPath as mockApi.ThemeIcon).id).toBe('warning');
     expect(rows[1]!.tooltip).toContain('faf export');
   });

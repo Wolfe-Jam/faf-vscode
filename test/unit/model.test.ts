@@ -126,6 +126,21 @@ describe('formatStatusBar', () => {
   });
 });
 
+describe('an about-repo file with no source_score', () => {
+  // faf-cli scores it -1 / unknown: show "unknown (—)", never "-1%", no next tier.
+  const raw = 'faf_version: 2.5.0\nproject:\n  name: probe\nabout:\n  represents: owner/repo\n';
+  const vm = buildViewModel(scoreFafYaml(raw), '/tmp/probe/project.faf');
+
+  test('reads unknown, with no next tier', () => {
+    expect(vm.scoreLabel).toBe('unknown (—)');
+    expect(vm.nextTier).toBeNull();
+    const { text, tooltip } = formatStatusBar(vm);
+    expect(text).toContain('unknown (—)');
+    expect(text).not.toContain('-1%');
+    expect(tooltip).not.toContain(' to ');
+  });
+});
+
 describe('driftLabel', () => {
   const t = (status: DriftTarget['status'], delta_ms: number | null): DriftTarget => ({
     file: 'CLAUDE.md',
@@ -135,21 +150,24 @@ describe('driftLabel', () => {
     delta_ms,
   });
 
-  test('newer reads "… newer", never "… ago"', () => {
-    expect(driftLabel(t('newer', 3 * 60 * 60 * 1000))).toBe('needs sync · 3h newer');
-    expect(driftLabel(t('newer', 2 * 24 * 60 * 60 * 1000))).toBe('needs sync · 2d newer');
-    expect(driftLabel(t('newer', 5 * 60 * 1000))).toBe('needs sync · 5m newer');
-    expect(driftLabel(t('newer', 3 * 60 * 60 * 1000))).not.toContain('ago');
+  // Sync is one-way (project.faf → CLAUDE.md), so OLDER is what needs action.
+  test('older CLAUDE.md needs sync, with the span', () => {
+    expect(driftLabel(t('older', -2 * 24 * 60 * 60 * 1000))).toBe('needs sync · 2d older');
+    expect(driftLabel(t('older', -45 * 60 * 1000))).toBe('needs sync · 45m older');
+    expect(driftLabel(t('older', -4000))).toBe('needs sync');
+    expect(driftLabel(t('older', null))).toBe('needs sync');
   });
 
-  test('newer under a minute drops the span — no "just now newer"', () => {
-    expect(driftLabel(t('newer', 4000))).toBe('needs sync');
-    expect(driftLabel(t('newer', null))).toBe('needs sync');
+  test('older AGENTS.md is out of date (it comes from faf export, not sync)', () => {
+    const agents = { ...t('older', -3 * 60 * 60 * 1000), file: 'AGENTS.md' };
+    expect(driftLabel(agents)).toBe('out of date · 3h older');
   });
 
-  test('older still reads "older · Xd ago"', () => {
-    expect(driftLabel(t('older', -2 * 24 * 60 * 60 * 1000))).toBe('older · 2d ago');
-    expect(driftLabel(t('older', -45 * 60 * 1000))).toBe('older · 45m ago');
+  test('newer carries no call to action, and syncing again cannot clear it', () => {
+    expect(driftLabel(t('newer', 3 * 60 * 60 * 1000))).toBe('newer · 3h');
+    expect(driftLabel(t('newer', 4000))).toBe('newer');
+    expect(driftLabel(t('newer', null))).toBe('newer');
+    expect(driftLabel(t('newer', 2 * 24 * 60 * 60 * 1000))).not.toContain('sync');
   });
 
   test('in-sync / missing are unchanged', () => {

@@ -100,7 +100,8 @@ describe('HudTreeProvider — drift group', () => {
     const kinds = roots.map((n) => (n as { kind: string }).kind);
     expect(kinds[kinds.length - 1]).toBe('drift-root');
     const driftRoot = roots[roots.length - 1]!;
-    expect(provider.getTreeItem(driftRoot).description).toBe('2 to sync');
+    // only the OLDER file (AGENTS.md) needs action; the newer CLAUDE.md doesn't
+    expect(provider.getTreeItem(driftRoot).description).toBe('1 out of date');
     expect(provider.getTreeItem(driftRoot).contextValue).toBe('faf.drift');
   });
 
@@ -113,12 +114,14 @@ describe('HudTreeProvider — drift group', () => {
       '.cursorrules',
       'GEMINI.md',
     ]);
-    expect(rows[0]!.description).toMatch(/^needs sync · /);
+    expect(rows[0]!.description).toMatch(/^newer · /);
     expect(rows[0]!.contextValue).toBe('faf.drift.newer');
-    expect(rows[1]!.description).toMatch(/^older · /);
+    expect(rows[1]!.description).toMatch(/^out of date · /);
     expect(rows[2]!.description).toBe('in sync');
     expect(rows[3]!.description).toBe('missing');
-    expect((rows[0]!.iconPath as mockApi.ThemeIcon).id).toBe('warning');
+    expect((rows[0]!.iconPath as mockApi.ThemeIcon).id).toBe('edit');
+    expect((rows[1]!.iconPath as mockApi.ThemeIcon).id).toBe('warning');
+    expect(rows[1]!.tooltip).toContain('faf export');
   });
 });
 
@@ -129,5 +132,16 @@ describe('HudTreeProvider — no faf', () => {
     const roots = provider.getChildren();
     expect(roots).toHaveLength(1);
     expect(provider.getTreeItem(roots[0]!).label).toContain('No project.faf');
+  });
+});
+
+describe('HudTreeProvider — unknown score', () => {
+  test('the header never says Trophy for an unknown score', () => {
+    const raw = 'faf_version: 2.5.0\nproject:\n  name: probe\nabout:\n  represents: owner/repo\n';
+    const p = new HudTreeProvider();
+    p.refresh(buildViewModel(scoreFafYaml(raw), '/tmp/probe/project.faf'));
+    const header = p.getTreeItem(p.getChildren()[0]!);
+    expect(String(header.label)).toContain('unknown (—)');
+    expect(header.description).toBe('');
   });
 });

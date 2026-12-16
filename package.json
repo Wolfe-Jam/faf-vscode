@@ -212,7 +212,7 @@
     "vscode:prepublish": "node esbuild.js --production"
   },
   "dependencies": {
-    "faf-cli": "^8.0.1"
+    "faf-cli": "^8.17.0"
   },
   "devDependencies": {
     "@types/mocha": "^10.0.7",

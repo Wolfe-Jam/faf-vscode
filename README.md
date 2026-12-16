@@ -34,7 +34,8 @@ AI. This extension is the developer's viewport onto it. The AI's half is
   click to jump to the first empty slot.
 - **Onboarding** — **FAF: Initialize project.faf** authors a starter file
   (palette-visible only when the workspace has none). **FAF: Sync Context Files**
-  runs `faf sync --direction auto`. **FAF: Show DNA Journey** prints the
+  runs `faf sync`, which writes CLAUDE.md from project.faf (one way; `faf export`
+  writes AGENTS.md, .cursorrules and GEMINI.md). **FAF: Show DNA Journey** prints the
   birth→growth journey to the output channel. A three-step *Get started with FAF*
   walkthrough ties them together.
 - **Watch** — `project.faf` and the four context files are watched; any change

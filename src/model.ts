@@ -46,6 +46,8 @@ export interface FafViewModel {
   score: number;
   /** "87%", or "unknown (—)" for an about-repo file with no score. */
   scoreLabel: string;
+  /** True when the score is unknown (an about-repo file with no source_score). */
+  unknown: boolean;
   tierName: string;
   tierGlyph: string;
   /** Brand hex for the top four tiers; `null` means "use the theme default". */
@@ -238,6 +240,7 @@ export function buildViewModel(
   return {
     score: score.score,
     scoreLabel: unknown ? 'unknown (—)' : `${score.score}%`,
+    unknown,
     tierName: score.tier.name,
     tierGlyph: tierGlyph(score.tier.name),
     tierHex: tierHex(score.tier.name),

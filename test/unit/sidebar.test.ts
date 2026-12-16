@@ -134,3 +134,14 @@ describe('HudTreeProvider — no faf', () => {
     expect(provider.getTreeItem(roots[0]!).label).toContain('No project.faf');
   });
 });
+
+describe('HudTreeProvider — unknown score', () => {
+  test('the header never says Trophy for an unknown score', () => {
+    const raw = 'faf_version: 2.5.0\nproject:\n  name: probe\nabout:\n  represents: owner/repo\n';
+    const p = new HudTreeProvider();
+    p.refresh(buildViewModel(scoreFafYaml(raw), '/tmp/probe/project.faf'));
+    const header = p.getTreeItem(p.getChildren()[0]!);
+    expect(String(header.label)).toContain('unknown (—)');
+    expect(header.description).toBe('');
+  });
+});

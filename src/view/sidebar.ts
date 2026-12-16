@@ -125,9 +125,12 @@ export class HudTreeProvider implements vscode.TreeDataProvider<HudNode> {
       `${vm.tierGlyph} ${vm.scoreLabel}  ${vm.tierName}`,
       vscode.TreeItemCollapsibleState.None,
     );
+    // No next tier means Trophy, unless the score is unknown: then say nothing.
     item.description = vm.nextTier
       ? `${vm.nextTier.gap} to ${vm.nextTier.name}`
-      : 'Trophy';
+      : vm.unknown
+        ? ''
+        : 'Trophy';
     item.tooltip = `${vm.counts.populated}/${vm.counts.active} slots populated · ${vm.counts.total} total`;
     item.contextValue = 'faf.header';
     return item;

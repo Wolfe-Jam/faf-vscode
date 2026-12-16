@@ -14,7 +14,7 @@ export const FAF_ARGS = {
  * first line (e.g. why init won't write project.faf in this folder). Drops faf's
  * "faf: " prefix and caps the length; `null` when there's no output.
  */
-export function fafReason(output: string, max = 240): string | null {
+export function fafReason(output: string, max = 400): string | null {
   const line = output
     .split('\n')
     .map((l) => l.trim())

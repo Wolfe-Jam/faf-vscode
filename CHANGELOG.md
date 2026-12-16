@@ -5,6 +5,20 @@ All notable changes to the **FAF — Project Context** extension are documented 
 The format follows [Keep a Changelog](https://keepachangelog.com/en/1.1.0/),
 and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0.html).
 
+## [0.3.0] - 2026-12-16
+
+**faf-cli 8.17.0 inside: Sync writes CLAUDE.md from project.faf, one way, and the Drift group says which files need it.**
+
+### Changed
+- **faf-cli `^8.17.0`** (was `^8.0.1`). Scoring, tiers, slots, drift and the context card come from faf-cli 8.17.0, so the HUD shows the number current `faf score` prints.
+- **Sync is one way.** **FAF: Sync Context Files** runs `faf sync`, which writes CLAUDE.md from `project.faf`. 0.2.0 ran `faf sync --direction auto`, which current faf-cli no longer has; `faf export` writes AGENTS.md, .cursorrules and GEMINI.md.
+- **Drift labels.** A file older than `project.faf` reads `needs sync` (CLAUDE.md) or `out of date` (the others), with its age; a newer file reads `newer`. The Drift group counts only the files that are out of date, and each row's tooltip says what to do: Sync for CLAUDE.md, `faf export` for the others, and for a newer file, put the new facts in `project.faf`.
+- **When Init or Sync stops, the message says why**, using faf's own first line (for example, a subfolder of a repo: `project.faf` belongs in the repo's root folder).
+- An about-repo `project.faf` with no score shows `unknown (—)` instead of a number or a tier.
+
+### Fixed
+- The business card badge ships as a PNG, so the Marketplace page shows it (#8).
+
 ## [0.2.0] - 2026-10-01
 
 **The Always33 engine: the extension now gives your file the same score as faf-cli and every other FAF tool.**

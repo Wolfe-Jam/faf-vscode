@@ -39,8 +39,9 @@ const STATE_GLYPH: Record<SlotView['state'], string> = {
 
 const DRIFT_ICON: Record<DriftTarget['status'], vscode.ThemeIcon> = {
   older: new vscode.ThemeIcon('warning'),
-  // Newer is what Sync leaves behind, so no pencil: nothing needs doing.
-  newer: new vscode.ThemeIcon('pass'),
+  // Newer is a fact, not a verdict: Sync leaves it behind, and so does a hand
+  // edit that the next Sync would overwrite. No pencil, no tick (#13).
+  newer: new vscode.ThemeIcon('arrow-up'),
   'in-sync': new vscode.ThemeIcon('check'),
   missing: new vscode.ThemeIcon('circle-slash'),
 };
@@ -204,7 +205,8 @@ export class HudTreeProvider implements vscode.TreeDataProvider<HudNode> {
           ? `project.faf changed after ${target.file} — run FAF: Sync Context Files`
           : `project.faf changed after ${target.file} — regenerate it with \`faf export\``;
     } else if (target.status === 'newer') {
-      item.tooltip = `${target.file} was written after project.faf (by Sync or by hand). Sync only writes from project.faf: put new facts there.`;
+      const writer = target.file === SYNC_TARGET ? 'Sync' : '`faf export`';
+      item.tooltip = `${target.file} was written after project.faf (by ${writer} or by hand). ${writer} only writes from project.faf: put new facts there.`;
     }
     return item;
   }
